@@ -341,3 +341,30 @@ find_era5 <- function(dir, need = c("t2m", "d2m", "tp")) {
   }
   out
 }
+
+# ---- Minus signs in figure labels -----------------------------------------------------
+# A hyphen before a digit, at the start or after a space or bracket, becomes a minus
+# sign (U+2212), so negative numbers in figures print as in the manuscript; words with
+# hyphens (2023-24, SPEI-3, COVID-19) are left alone.
+.minus <- function(z) {
+  if (is.factor(z)) z <- as.character(z)
+  if (is.numeric(z)) z <- as.character(z)
+  if (!is.character(z)) return(z)
+  gsub("(^|[^[:alnum:]./-])-(?=[0-9.])", "\\1\u2212", z, perl = TRUE)
+}
+axis <- function(side, at = NULL, labels = TRUE, ...) {
+  if (isTRUE(labels)) {
+    a <- if (is.null(at)) graphics::axTicks(side) else at
+    if (any(a < 0, na.rm = TRUE)) { at <- a; labels <- .minus(format(a, trim = TRUE)) }
+  } else if (!isFALSE(labels)) labels <- .minus(labels)
+  graphics::axis(side, at = at, labels = labels, ...)
+}
+text <- function(x, y = NULL, labels = seq_along(x), ...)
+  graphics::text(x, y, labels = .minus(labels), ...)
+mtext <- function(text, ...) graphics::mtext(.minus(text), ...)
+legend <- function(x, y = NULL, legend, ...) {
+  if (missing(legend)) {
+    if (is.character(y)) { legend <- y; y <- NULL } else return(graphics::legend(x, y, ...))
+  }
+  graphics::legend(x, y, legend = .minus(legend), ...)
+}

@@ -46,6 +46,12 @@ pct   <- function(x, d = 1) formatC(100 * x, format = "f", digits = d)
 num1   <- function(x) ifelse(abs(x) < 0.05 & x != 0, sprintf("%.2f", x), sprintf("%.1f", x))
 fmt_ci <- function(e, l, u) paste0(ifelse(e >= 0, "+", ""), num1(e), " (", num1(l), " to ", num1(u), ")")
 set_cex <- function() par(cex = 0.8)   # layout() and mfrow reset cex
+# Zone names as written in the manuscript; the output tables keep the DHS spelling
+zone_label <- function(z) {
+  lab <- c("North West" = "Northwest", "North East" = "Northeast",
+           "South West" = "Southwest", "South East" = "Southeast")
+  ifelse(z %in% names(lab), lab[z], z)
+}
 
 
 # ---- Figure 1: shock timeline ---------------------------------------------------------
@@ -126,7 +132,7 @@ for (i in seq_along(rows)) {
         cex = 0.75, col = ink, font = if (sig) 2 else 1)
 }
 axis(1, at = seq(0.1, 0.6, 0.1), labels = paste0(seq(10, 60, 10)), col = axis_col)
-axis(2, at = ypos, labels = rows, tick = FALSE, col.axis = ink, font.axis = 1)
+axis(2, at = ypos, labels = zone_label(rows), tick = FALSE, col.axis = ink, font.axis = 1)
 mtext("Change, points (95% CI)", side = 4, at = max(ypos) + 0.75, las = 1, line = 0.6, cex = 0.75, col = ink2)
 legend("top", inset = c(0, -0.13), xpd = NA, horiz = TRUE, bty = "n", pch = 21,
        pt.bg = c(col_a, col_b), col = "white", pt.cex = 1.4, legend = c("2018", "2023-24"),
@@ -188,10 +194,10 @@ for (k in 1:2) {
   points(s$under5_listed_picked, 1:6, pch = 21, bg = col_a, col = "white", cex = 1.4)
   points(s$under5_listed_other, 1:6, pch = 21, bg = col_b, col = "white", cex = 1.4)
   axis(1, at = seq(0.4, 1.4, 0.2), labels = c("0.4", "", "0.8", "", "1.2", ""), col = axis_col)
-  if (k == 1) axis(2, at = 1:6, labels = zone_order, tick = FALSE, col.axis = ink)
+  if (k == 1) axis(2, at = 1:6, labels = zone_label(zone_order), tick = FALSE, col.axis = ink)
   panel_title(paste0(c("A. ", "")[k], rnd))
   if (k == 2) legend("topleft", bty = "n", pch = 21, pt.bg = c(col_a, col_b), col = "white",
-                     pt.cex = 1.2, legend = c("Picked for\nmeasuring", "Other"),
+                     pt.cex = 1.2, legend = c("Selected for\nmeasurement", "Other"),
                      text.col = ink, cex = 0.72, y.intersp = 1.3)
 }
 mtext("Children under 5 per household", side = 1, outer = TRUE, at = 0.36, line = 0.3, cex = 0.7, col = ink)

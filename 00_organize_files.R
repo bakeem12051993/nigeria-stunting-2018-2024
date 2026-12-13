@@ -7,11 +7,15 @@
 #       - UCDP GED (ged261-csv.zip or the CSV inside it)
 #       - World Bank food prices (NGA_RTFP_mkt_*.csv, zipped or not)
 #       - ERA5-Land monthly data (.nc files, or the .zip the Climate Data Store gives)
+#       - Optional, step 15: GloFAS daily river discharge (.nc or .zip) and the
+#         ACLED Nigeria events CSV
 #  2. Run this script. It unzips everything, including zips inside zips, and files:
 #       DHS recodes and GPS  -> data/dhs/<dataset>/      e.g. data/dhs/NGKR7BDT/NGKR7BFL.dta
 #       UCDP GED csv          -> data/external/ucdp/
 #       World Bank prices csv -> data/external/prices/
 #       ERA5-Land .nc files   -> data/external/era5/
+#       GloFAS .nc files      -> data/external/glofas/   (found by a dis24 or avg_dis variable)
+#       ACLED csv             -> data/external/acled/    (found by its event_id_cnty column)
 #  3. It ends with a checklist of what the analysis will find.
 #
 #  Safe to rerun. Files in data/downloads are never changed or deleted, so you
@@ -91,7 +95,7 @@ for (d in unique(dirname(staged[is_dhs]))) {
   if (length(ds) == 1)
     for (i in which(here & !used)) { put(staged[i], file.path(dhs_dir, dhs_folder(ds))); used[i] <- TRUE }
 }
-dhs_sets <- sort(unique(sapply(stems[is_dhs], dhs_folder)))
+dhs_sets <- sort(unique(vapply(stems[is_dhs], dhs_folder, character(1))))
 cat("DHS:", n_dhs, "files in", length(dhs_sets), "datasets:", paste(dhs_sets, collapse = ", "), "\n")
 
 
@@ -111,6 +115,17 @@ cat("Food prices:", if (length(i)) paste(b[i], collapse = ", ") else "none", "\n
 # Climate Data Store zips often hold files with the same names (e.g.
 # data_stream-moda_stepType-avgua.nc), so files from a zip get the zip's name
 # in front to keep them apart.
+# GloFAS river discharge files are NetCDF too: recognize them by their dis24
+# variable so they do not end up with the ERA5-Land files
+i <- which(!used & grepl("\\.nc$", b, ignore.case = TRUE))
+is_glofas <- vapply(staged[i], function(f) any(grepl("dis24|avg_dis", nc_vars(f))), logical(1))  # dis24, or avg_dis since 2026
+for (k in i[is_glofas]) {
+  top <- strsplit(substring(staged[k], nchar(stage) + 2), "[/\\\\]")[[1]][1]
+  put(staged[k], glofas_dir, if (top == "_loose") b[k] else paste0(top, "_", b[k]))
+}
+used[i[is_glofas]] <- TRUE
+cat("GloFAS:", if (any(is_glofas)) paste(b[i[is_glofas]], collapse = ", ") else "none", "\n")
+
 i <- which(!used & grepl("\\.nc$", b, ignore.case = TRUE))
 for (k in i) {
   top <- strsplit(substring(staged[k], nchar(stage) + 2), "[/\\\\]")[[1]][1]
@@ -119,6 +134,16 @@ for (k in i) {
 }
 used[i] <- TRUE
 cat("ERA5-Land:", if (length(i)) paste(b[i], collapse = ", ") else "none", "\n")
+
+is_acled <- function(f) {
+  h <- tryCatch(readLines(f, n = 1, warn = FALSE), error = function(e) "")
+  length(h) == 1 && grepl("event_id_cnty", h, fixed = TRUE)
+}
+i <- which(!used & grepl("\\.csv$", b, ignore.case = TRUE))
+i <- i[vapply(staged[i], is_acled, logical(1))]
+for (k in i) put(staged[k], file.path(external_dir, "acled"))
+used[i] <- TRUE
+cat("ACLED:", if (length(i)) paste(b[i], collapse = ", ") else "none", "\n")
 
 i <- which(!used & grepl("floods?.*\\.csv$", b, ignore.case = TRUE))
 for (k in i) put(staged[k], dirname(flood_file), basename(flood_file))
@@ -142,4 +167,7 @@ e5 <- find_era5(era5_dir)
 for (v in c("t2m", "d2m", "tp"))
   chk(paste("ERA5-Land", v), !is.null(e5[[v]]), if (is.null(e5[[v]])) era5_dir else e5[[v]]$file)
 chk("Floods (optional)", file.exists(flood_file), flood_file)
+gl <- list.files(glofas_dir, pattern = "\\.nc$", full.names = TRUE, ignore.case = TRUE)
+chk("GloFAS (step 15)", length(gl) > 0, if (length(gl)) paste(length(gl), "file(s) in", glofas_dir) else glofas_dir)
+chk("ACLED (step 15)", file.exists(acled_file), acled_file)
 cat("\nNext: run run_all.R. Steps whose data are MISSING are skipped with a message.\n")

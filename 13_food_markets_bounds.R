@@ -1,6 +1,6 @@
 # =============================================================================
 #  13_food_markets_bounds.R: two added analyses, specified before running
-#  (plan Doc, "Part 3", 22 November 2026). Both are reported whatever they show.
+#  (written analysis plan, 22 November 2026). Both are reported whatever they show.
 #
 #  A. Food inflation near markets. The median cluster is about 89 km from its
 #     nearest monitored market, so many children's inflation values are

@@ -1,7 +1,7 @@
 # Child stunting in Nigeria, 2018 to 2023-24: R code
 
-Analysis code for "Population shift, survey design and early-life shocks:
-explaining the rise in child stunting in Nigeria, 2018 to 2023-24" (NDHS 2018
+Analysis code for "Conflict, food inflation, climate or demography? Explaining
+the rise in child stunting in Nigeria, 2018 to 2023-24" (NDHS 2018
 and 2023-24).
 
 ## 1. Folder layout
@@ -24,8 +24,8 @@ Put the scripts in that folder. You do not need to unzip or rename anything:
    analysis will find. Rerun it whenever you add downloads.
 
 ```
-Child and Adolescent Health/
-  00_organize_files.R, 00_settings.R, 00_design_tables.R ... 14_multiple_testing.R, run_all.R, README.md
+project folder/
+  00_organize_files.R, 00_settings.R, 00_design_tables.R ... 18_spatial_se.R, 19_borno_lga_check.R, 20_worldpop_share.R, run_all.R, README.md
   data/
     downloads/       what you downloaded, untouched
     dhs/
@@ -36,6 +36,10 @@ Child and Adolescent Health/
       prices/    NGA_RTFP_mkt_*.csv
       era5/      the .nc files, under any names
       floods/    cluster_month_floods.csv            (optional)
+      glofas/    the GloFAS .nc files, under any names (step 15)
+      acled/     the ACLED CSV export                 (step 15)
+      boundaries/  GADM 4.1 states and LGAs          (downloaded by steps 11 and 19)
+      mics/      NigeriaMICS2021GeoCov.xlsx          (step 20)
   derived/   (created by the scripts)
   output/    (created by the scripts)
 ```
@@ -54,6 +58,8 @@ microdata.
 install.packages(c("haven", "survey", "terra", "foreign"))
 install.packages("SPEI")   # recommended: gives SPEI-3; without it the code uses an SPI-type index
 install.packages("ncdf4")  # recommended: reads the dates stored in Climate Data Store NetCDF files
+install.packages("geodata") # steps 11 and 19: downloads the GADM boundaries once
+install.packages("readxl")  # step 20: reads the MICS geospatial covariates
 ```
 
 The fixed-effects models use a base-R estimator (in `00_functions.R`), so
@@ -69,6 +75,10 @@ you prefer `fixest` for the final tables, model B is
 | Conflict | UCDP Georeferenced Event Dataset (GED) 26.1, ucdp.uu.se/downloads | Global CSV (ged261-csv.zip), covering 1989 to 2025. License CC BY 4.0. Set `ucdp_last_month` in `00_settings.R` to the last month it covers. |
 | Food prices | World Bank Real Time Food Prices (RTFP), microdata.worldbank.org, catalog 4503 | Nigeria market-level CSV. Needs columns `mkt_name`, `lat`, `lon`, `DATES`, `c_food_price_index`. |
 | Climate | ERA5-Land monthly averaged reanalysis, Copernicus Climate Data Store (free account) | Variables `2m_temperature`, `2m_dewpoint_temperature`, `total_precipitation`; years 1991 to 2025; all months; area North 14.5, West 2.5, South 4, East 15; NetCDF. One request for all three is fine (the Store may send a zip of two .nc files). |
+| River floods (step 15) | GloFAS historical reanalysis, Copernicus Early Warning Data Store (ewds.climate.copernicus.eu, free account; accept the dataset licence), dataset `cems-glofas-historical` | System version 4.0, hydrological model LISFLOOD, product type consolidated, timespan time-mean, variable `average_river_discharge_in_the_last_24_hours` (named `river_discharge_in_the_last_24_hours` before July 2026); years 2011 to 2024 (2025 optional: the exposure windows end with the last interviews in 2024), all months and days; sub-region North 14.5, West 2.5, South 4, East 15; NetCDF. One request per year keeps each file small. |
+| Conflict, second source (step 15) | ACLED, acleddata.com (free academic registration) | Data Export Tool: country Nigeria; 1 January 2011 to 31 December 2025; event types Battles, Violence against civilians, Explosions/Remote violence; CSV. |
+| Boundaries (steps 11 and 19) | GADM version 4.1, gadm.org | Nothing to download by hand: the first run of step 11 (states) or 19 (LGAs) fetches them with the geodata package. |
+| Population (step 20) | MICS GIS data repository, mics.unicef.org/mics-gis/mics-gis-results (free login) | Nigeria, MICS6 2021, Geospatial Covariates (NigeriaMICS2021GeoCov_0.zip); put the Excel file in `data/external/mics`. Its population counts are WorldPop estimates. |
 | Floods (optional) | Copernicus Global Flood Monitoring (GFM) | A CSV with columns `round` ("2018" or "2023-24"), `v001` (cluster number), `month` ("YYYY-MM") and `flooded` (1 if the cluster was flooded that month). Skip if not built; the code runs without it. |
 
 ## 4. Run order
@@ -88,9 +98,15 @@ Open `run_all.R` and source it, or run the scripts one at a time:
 | `09_survey_checks.R` | Where children under 5 live and anemia in 2018, 2021 (MIS, if present) and 2023-24; households picked for measuring versus the rest | `10` to `12` tables |
 | `10_figures.R` | The six manuscript figures (shock timeline, zones, age, survey design, Oaxaca-Blinder, shocks by window), 600 dpi and 174 mm wide | `output/figures/fig1_timeline.png` to `fig6_shocks.png` |
 | `11_map.R` | Map of stunting by state in 2018 and 2023-24 and the change, with zone boundaries. Downloads GADM 4.1 state boundaries once into `data/external/boundaries` (needs `install.packages("geodata")` and internet the first time) | `output/figures/fig_map_stunting.png`, `11_state_stunting.csv` |
-| `12_submission_figures.R` | Copies the seven figures to their manuscript numbers (Figure1.png to Figure7.png), checks they are 600 dpi at 174 mm wide, zips them, and saves R and package versions. Uses the zip package if installed | `output/submission_figures/`, `submission_figures.zip`, `session_info.txt` |
+| `12_submission_figures.R` | Copies the figures to their manuscript numbers (Figure1.png to Figure7.png, and Figure8.png once step 17 has run), checks they are 600 dpi at 174 mm wide, zips them, and saves R and package versions. Uses the zip package if installed | `output/submission_figures/`, `submission_figures.zip`, `session_info.txt` |
 | `13_food_markets_bounds.R` | Two added analyses, specified before running: (A) the main model refit on clusters within 25, 50 and 100 km of a monitored market, with the placebo before conception, and an interaction with being within 50 km, to test whether distance to markets weakens the food inflation estimates; (B) minimum detectable effects (80% power) and the most harmful effects and contributions inside the 95% CIs | `13a_food_near_markets.csv`, `13b_detectable_effects.csv`, `13c_contribution_bounds.csv` |
-| `14_multiple_testing.R` | Benjamini-Hochberg false discovery rates for the 15 main-model coefficients and for every shock coefficient estimated in steps 07 and 13 (specified before running) | `14_fdr.csv` |
+| `14_multiple_testing.R` | Benjamini-Hochberg false discovery rates for the 15 main-model coefficients, for every shock coefficient estimated in steps 07, 13, 15 and 16, and for the step 15 and step 16 analyses as their own families (specified before running) | `14_fdr.csv` |
+| `15_floods_acled_severe.R` | Three added analyses, specified before any data were downloaded: river floods from GloFAS (flood months in each window), conflict measured with ACLED (fatalities and events within 25 km, in place of UCDP), and severe stunting (HAZ below -3); each with its placebo where it applies. Skips any part whose data are missing, then reruns step 14 | `15_added_models.csv`, `15_flood_contribution.csv`, `15_severe_prevalence.csv`, `15_exposure_summary.csv`; saves the flood panel for step 16 |
+| `16_diet_acute.R` | Child diet and acute outcomes, specified before running: minimum dietary diversity (youngest child 6-23 months, DHS standard food groups for each round), weight-for-height and wasting, hemoglobin and anemia (6-59 months), and diarrhea in the last 2 weeks, against each shock in the 3 months before the interview, with the 24 months before that as a control and the 3 months after the interview as a placebo; state-by-round, zone-by-interview-month and zone-by-age fixed effects. Runs step 15 first if the GloFAS flood panel is not saved yet, then reruns step 14 | `16_diet_acute_models.csv`, `16_reading.csv`, `16_prevalence.csv`, `16_food_groups.csv`, `16_exposure_summary.csv` |
+| `17_summary_figure.R` | Figure 8: where the rise came from, in percentage points with 95% confidence intervals (the change, the shift-share split by zone, the rise on the 2018 household distribution, and each shock's contribution from steps 13 and 15); then reruns step 12 so that Figure8.png joins the submission figures | `figures/fig8_summary.png`, `submission_figures/Figure8.png` |
+| `18_spatial_se.R` | Standard errors that allow for neighboring clusters, specified before running: for the main model, the placebo before conception and the flood model, and for each shock's contribution to the change, recomputes the variance clustered by DHS cluster (as reported), with Conley spatial standard errors (Bartlett kernel, 50 and 100 km) and clustered by state | `18_spatial_se.csv`, `18_contribution_bounds.csv` |
+| `19_borno_lga_check.R` | Places each surveyed Borno cluster in a local government area (LGA) by its displaced coordinates on GADM 4.1 LGA boundaries, in both rounds, and counts the LGAs with no surveyed cluster (Table S11). Downloads the LGA boundaries once (needs geodata) | `19_borno_lga_clusters.csv`, `19_borno_six_lga_summary.csv` |
+| `20_worldpop_share.R` | Unplanned descriptive check (Discussion): the North's share of all people and of children under 5 in 2021 in the WorldPop estimates summed by zone in the MICS 2021 geospatial covariates | `20_worldpop_north_share.csv` |
 
 Step 01 starts by printing which DHS files it found and runs on every round that
 is complete. Any step that cannot run yet is marked "Skipped" with the reason,

@@ -108,6 +108,18 @@ era5_first_month <- "1991-01"    # used only if the files carry no time informat
 # Monitoring (columns: round, v001, month "YYYY-MM", flooded 0/1)
 flood_file <- file.path(external_dir, "floods/cluster_month_floods.csv")
 
+# Optional (step 15): GloFAS v4.0 historical reanalysis, daily river discharge in
+# the last 24 hours (variable dis24), NetCDF, Nigeria, 2011-2025. The .nc files go
+# in this folder under any names; 00_organize_files.R puts them here.
+glofas_dir          <- file.path(external_dir, "glofas")
+flood_river_km      <- 10   # river cell: largest mean discharge within this distance
+flood_min_discharge <- 10   # m3/s; below this, no river large enough to flood
+
+# Optional (step 15): ACLED events for Nigeria, CSV export, 2011-2025
+acled_file          <- first_file(file.path(external_dir, "acled"), "\\.csv$", "ACLED_Nigeria.csv")
+acled_event_types   <- c("Battles", "Violence against civilians", "Explosions/Remote violence")
+acled_max_precision <- 2    # geo_precision 1 (town) or 2 (near a town or district)
+
 
 # ---- Exposure choices --------------------------------------------------------------
 conflict_radius_km   <- 25          # main radius; sensitivity radii below
@@ -130,8 +142,20 @@ windows <- list(
 )
 post_window <- c(1, 12)  # placebo: the 12 months after the interview
 
+# Step 16 (diet and acute outcomes): windows in months relative to the interview
+# month (0 = interview month), not the birth month.
+acute_windows <- list(
+  r3   = c(-3, -1),      # the 3 months before the interview (tested)
+  bg   = c(-27, -4),     # the 24 months before that (control: the cluster's usual exposure)
+  lead = c(1, 3)         # placebo: the 3 months after the interview
+)
+
 
 # ---- Inference ---------------------------------------------------------------------
 n_boot <- 500            # bootstrap replicates for the decomposition
 set.seed(20261119)
 options(survey.lonely.psu = "adjust", stringsAsFactors = FALSE)
+
+# Optional (step 20): MICS 2021 geospatial covariates for Nigeria (MICS GIS data
+# repository, free login), the Excel file from NigeriaMICS2021GeoCov_0.zip
+mics_geocov_file    <- first_file(file.path(external_dir, "mics"), "GeoCov.*\\.xlsx$", "NigeriaMICS2021GeoCov.xlsx")
