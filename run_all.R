@@ -21,7 +21,13 @@ steps <- c("01_prepare_dhs.R",        # DHS files, official replication, quality
            "11_map.R",                # state map (downloads boundaries once; needs geodata)
            "12_submission_figures.R", # Figure1-7.png at 600 dpi, zipped; R and package versions
            "13_food_markets_bounds.R", # food inflation near markets; detectable effects and bounds
-           "14_multiple_testing.R")   # false discovery rate across the shock estimates
+           "14_multiple_testing.R",   # false discovery rate across the shock estimates
+           "15_floods_acled_severe.R", # floods (GloFAS), ACLED conflict, severe stunting; reruns 14
+           "16_diet_acute.R",         # child diet and acute outcomes (interview windows); reruns 14
+           "17_summary_figure.R",     # Figure 8: where the rise came from; reruns 12
+           "18_spatial_se.R",         # standard errors allowing for neighboring clusters (Conley; state)
+           "19_borno_lga_check.R",    # surveyed Borno clusters by LGA (Table S11; needs geodata)
+           "20_worldpop_share.R")     # WorldPop share of children under 5 in the North, 2021 (needs readxl)
 
 for (s in steps) {
   cat("\n==============================", s, "==============================\n")

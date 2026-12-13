@@ -1,9 +1,9 @@
 # =============================================================================
 #  12_submission_figures.R: figure files for journal submission
-#  Copies the figures from steps 10 and 11 to output/submission_figures under
+#  Copies the figures from steps 10, 11 and 17 to output/submission_figures under
 #  their manuscript numbers, checks that each is at least 600 dpi at 174 mm
 #  wide, and zips them into output/submission_figures.zip.
-#  Also writes output/session_info.txt (R and package versions, for Section 2.8).
+#  Also writes output/session_info.txt (R and package versions, for Section 2.9).
 #
 #  Manuscript order:
 #    Figure 1  fig1_timeline.png        shock timeline
@@ -13,6 +13,7 @@
 #    Figure 5  fig4_survey_design.png   survey design
 #    Figure 6  fig5_oaxaca.png          Oaxaca-Blinder
 #    Figure 7  fig6_shocks.png          shocks by window
+#    Figure 8  fig8_summary.png         where the rise came from (step 17; added when present)
 # =============================================================================
 
 source("00_settings.R"); source("00_functions.R")
@@ -26,6 +27,8 @@ fig_map <- c(fig1_timeline.png      = "Figure1.png",
              fig4_survey_design.png = "Figure5.png",
              fig5_oaxaca.png        = "Figure6.png",
              fig6_shocks.png        = "Figure7.png")
+
+if (file.exists(file.path(fig_dir, "fig8_summary.png"))) fig_map <- c(fig_map, fig8_summary.png = "Figure8.png")
 
 missing <- names(fig_map)[!file.exists(file.path(fig_dir, names(fig_map)))]
 if (length(missing))
