@@ -70,18 +70,26 @@ write.csv(anemia, file.path(out_dir, "11_anemia_three_surveys.csv"), row.names =
 
 # ---- 3. Households picked for measuring versus the rest ------------------------------------
 hh_check <- function(yr) {
-  h <- read_dhs(dhs_path(yr, "hr"), c("hv001", "hv002", "hv010", "hv014", "hv042", pr_zone_var[[yr]]))
+  h <- read_dhs(dhs_path(yr, "hr"), c("hv001", "hv002", "hv010", "hv042", pr_zone_var[[yr]]))
   k <- read_dhs(dhs_path(yr, "kr"), c("v001", "v002", "v008", "b3", "b5"))
-  h <- data.frame(id = paste(getv(h, "hv001"), getv(h, "hv002")), picked = getv(h, "hv042") %in% 1,
-                  women = getv(h, "hv010"), under5_listed = getv(h, "hv014"),
+  p <- read_dhs(dhs_path(yr, "pr"), c("hv001", "hv002", "hv105"))
+  h <- data.frame(id = paste(getv(h, "hv001"), getv(h, "hv002")), cluster = getv(h, "hv001"),
+                  picked = getv(h, "hv042") %in% 1, women = getv(h, "hv010"),
                   zone = zone_from(lab_of(h, pr_zone_var[[yr]])))
+  # Everyone listed at ages 0 to 4, as in step 21. The recode's own count, hv014, also includes
+  # children aged 5, so it is not used.
+  listed <- tapply(getv(p, "hv105") %in% 0:4, paste(getv(p, "hv001"), getv(p, "hv002")), sum)
+  h$under5_listed <- ifelse(is.na(listed[h$id]), 0, listed[h$id])
+  share <- ave(as.numeric(h$picked), h$cluster)
+  h$both <- share > 0 & share < 1                 # clusters with both kinds of household, as in step 21
   u5 <- getv(k, "b5") %in% 1 & (getv(k, "v008") - getv(k, "b3")) < 60
   births <- tapply(u5, paste(getv(k, "v001"), getv(k, "v002")), sum)
   h$births_u5 <- ifelse(is.na(births[h$id]), 0, births[h$id])
   out <- do.call(rbind, lapply(split(h, h$zone), function(z) data.frame(
     round = round_label[[yr]], zone = z$zone[1], households = nrow(z),
     pct_picked = 100 * mean(z$picked),
-    under5_listed_picked = mean(z$under5_listed[z$picked]), under5_listed_other = mean(z$under5_listed[!z$picked]),
+    under5_listed_picked = mean(z$under5_listed[z$picked & z$both]),
+    under5_listed_other  = mean(z$under5_listed[!z$picked & z$both]),
     births_u5_picked = mean(z$births_u5[z$picked]),         births_u5_other = mean(z$births_u5[!z$picked]),
     women_picked = mean(z$women[z$picked]),                 women_other = mean(z$women[!z$picked]))))
   rownames(out) <- NULL

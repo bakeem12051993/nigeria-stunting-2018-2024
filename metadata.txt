@@ -1,0 +1,53 @@
+DATA ACCESS, LICENSE CONDITIONS, RECORD COUNTS, AND VARIABLES
+
+1. DATA THAT CANNOT BE SHARED
+
+Nigeria Demographic and Health Surveys 2018 (DHS phase 7) and 2023-24 (DHS phase 8)
+  Access      https://dhsprogram.com. Register, describe the project, and request the Nigeria survey and GPS
+              datasets. Approval is free.
+  Conditions  Use is limited to the registered project, and redistribution is not allowed.
+  Files       Children's recode (KR), household member recode (PR), household recode (HR), Stata format;
+              GPS clusters (GE).
+  Records     Analysis sample: 11,300 children in 2018 and 9,334 in 2023-24, in 2,714 clusters.
+              Shock models: 20,491 children in 2,627 clusters.
+              Household recodes: 40,427 households in 2018 and 40,047 in 2023-24.
+Nigeria Demographic and Health Survey 2013 (DHS phase 6)
+  Access and conditions as above. Files KR (NGKR6A) and HR (NGHR6A), Stata format.
+  Records     38,522 households; 27,649 living children under 5 who live with their mother.
+              Used by 21_frame_tests.R (falsification test and quality of the height data), by
+              22_state_growth.R (the North's share of households), and by 10_figures.R (Figure 2B). All
+              three run without these files but then skip the 2013 results.
+Nigeria Malaria Indicator Survey 2021
+  Access and conditions as above. Used for the North's share of households and children (13,727 households).
+ACLED (Armed Conflict Location & Event Data)
+  Access      https://acleddata.com, free academic registration. Redistribution is not allowed.
+  Records     80,337 events downloaded in November 2026 (January 2011 to January 2025), of which 24,249 met
+              the filters described in Appendix B.
+
+2. DATA THAT ARE OPENLY AVAILABLE
+
+UCDP Georeferenced Event Dataset 26.1       https://ucdp.uu.se/downloads (CC BY 4.0); 6,328 events used
+World Bank Real Time Food Prices, Nigeria   https://microdata.worldbank.org/index.php/catalog/4503; 67 markets
+ERA5-Land monthly averages, 1991 to 2025    Copernicus Climate Data Store (free account)
+GloFAS version 4.0 river discharge          https://doi.org/10.24381/cds.a4fdd6b9 (free account)
+GADM version 4.1 boundaries                 https://gadm.org (downloaded by steps 11 and 19)
+MICS 2021 geospatial covariates             https://mics.unicef.org (free login)
+State populations, censuses of 1991 and 2006  https://www.statoids.com/ung.html and
+                                            https://nigerianstat.gov.ng/download/474 (totals typed into 22_state_growth.R)
+README.md, Section 3, lists the exact variables, years, and areas to download.
+
+3. MAIN DHS VARIABLES (standard recode names)
+
+Design       v001 or hv001 cluster; v002 or hv002 household; v005 or hv005 weight; v021 or hv021 primary
+             sampling unit; v022 or hv022 stratum; v025 or hv025 urban or rural residence; v008 date of interview
+Zone, state  v024 (2018) and szone (2023-24); sstate (2018) and sstate1 (2023-24); hv024, shzone, and shstate in
+             the household recodes
+Children     b3 date of birth; b4 sex; b5 alive; b9 lives with mother; b0 multiple birth; b11 preceding birth interval
+Outcomes     hw70 or hc70 height-for-age, hw71 weight-for-age, and hw72 weight-for-height z-scores (WHO); hw13 result of
+             measurement; hw56 hemoglobin adjusted for altitude; h11 recent diarrhea; h22 recent fever
+Mother       v012 age; v106 education; v438 height; v445 body mass index
+Household    v113 drinking water; v116 toilet; v119 to v129 assets and housing materials; v161 cooking fuel;
+             hv244 farmland; hv246 livestock; hv103 slept in the household last night
+Care         h3 and h51 first dose of DPT or pentavalent vaccine; m15 place of delivery
+Members      hv104 sex; hv105 age; hv042 household selected for measurement
+Diet         v411 to v414 series, foods given in the previous day

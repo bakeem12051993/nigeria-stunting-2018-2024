@@ -13,3 +13,4 @@ output/
 *.zip
 *.csv
 .Rproj.user/
+sample_project/
