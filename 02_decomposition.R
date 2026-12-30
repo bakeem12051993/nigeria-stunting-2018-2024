@@ -2,7 +2,7 @@
 #  02_decomposition.R: the descriptive base of the paper
 #  1. Pooled asset index (comparable across rounds)
 #  2. Change in stunting and HAZ, nationally and by zone, residence and age
-#  3. Shift-share: composition versus within-zone change
+#  3. Kitagawa decomposition: composition versus within-zone change
 #  3b. Sampling-frame check: the change with the household distribution across
 #      states held fixed (the 2018 survey used the 2006 census frame, the
 #      2023-24 survey the new frame prepared for the planned census)
@@ -61,7 +61,7 @@ desc_zone <- est_by("stunted", c("round", "zone"), des)
 desc_res  <- est_by("stunted", c("round", "residence"), des)
 desc_age  <- est_by("stunted", c("round", "age_band"), des)
 # Where children live: weighted share of measured children in each zone, by round.
-# A shift between rounds feeds the composition part of the shift-share below.
+# A shift between rounds feeds the composition part of the Kitagawa decomposition below.
 zs <- svyby(~zone_f, ~round, des, svymean, na.rm = TRUE)
 zci <- confint(zs)
 zone_shares <- data.frame(round = sub(":.*", "", names(coef(zs))),
@@ -79,7 +79,7 @@ write.csv(desc_age,  file.path(out_dir, "03d_stunting_by_age.csv"),       row.na
 
 # Everything below compares the two rounds
 if (length(unique(ana$round)) < 2)
-  skip_step("02: descriptive tables saved for one round; the change, shift-share and Oaxaca-Blinder parts run once the 2018 files are added")
+  skip_step("02: descriptive tables saved for one round; the change, Kitagawa and Oaxaca-Blinder parts run once the 2018 files are added")
 rdes_dhs <- as.svrepdesign(des_dhs, type = "subbootstrap", replicates = n_boot)
 rdes     <- calibrate_to_all(rdes_dhs)
 
@@ -95,7 +95,7 @@ change <- rbind(change_in(des, "Nigeria"),
 print(change, digits = 3)
 
 
-# ---- 3. Shift-share --------------------------------------------------------------------
+# ---- 3. Kitagawa -----------------------------------------------------------------------
 shift_share <- function(w, data, y = "stunted", g = "zone") {
   ok <- !is.na(data[[y]]) & !is.na(data[[g]])
   w <- w[ok]; yv <- data[[y]][ok]; gv <- factor(data[[g]][ok]); rv <- data$round[ok]

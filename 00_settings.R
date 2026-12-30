@@ -1,12 +1,11 @@
 # =============================================================================
-#  Population shift, survey design and early-life shocks: explaining the
-#  rise in child stunting in Nigeria, 2018 to 2023-24
+#  Child stunting in Nigeria, 2018 to 2023-24
 #
 #  00_settings.R: folders, file names, DHS codes and analysis choices.
 #  Every other script reads this file first. Edit settings here only.
 #
 #  Author : Akeem A. Bakare
-#  Version: 2.0, November 2026
+#  Version: 2.1, December 2026
 # =============================================================================
 
 

@@ -1,16 +1,16 @@
 # =============================================================================
 #  10_figures.R: the manuscript figures
-#  Figure 1  Shock timeline: conflict, food inflation and humid heat by month,
+#  Figure B-1  Shock timeline: conflict, food inflation and humid heat by month,
 #            with survey fieldwork and the birth cohort behind the rise marked
-#  Figure 2  Stunting by zone, 2018 and 2023-24
-#  Figure 3  Stunting by age, 2018 and 2023-24
-#  Figure 4  Survey design: (A) children under 5 per household, households picked
+#  Figure 1  Stunting by zone, 2018 and 2023-24
+#  Figure A-2  Stunting by age, 2018 and 2023-24
+#  Figure 2  Survey design: (A) children under 5 per household, households picked
 #            for measuring versus others; (B) the North's share of households and
-#            of children under 5 in three surveys
-#  Figure 5  Oaxaca-Blinder: (A) contributions by domain; (B) by subgroup
-#  Figure 6  Shock associations with HAZ by window, with the placebo window
+#            of children under 5 by survey (households from 2013, if that file is present)
+#  Figure 4  Oaxaca-Blinder: (A) contributions by domain; (B) by subgroup
+#  Figure 5  Shock associations with HAZ by window, with the placebo window
 #  Reads the output tables from steps 01 to 09, the exposure panels in derived/
-#  and the household recodes (for Figure 4B). Base R graphics only.
+#  and the household recodes (for Figure 2B). Base R graphics only.
 #  Writes output/figures/fig1_timeline.png ... fig6_shocks.png (600 dpi, 174 mm wide)
 # =============================================================================
 
@@ -54,7 +54,7 @@ zone_label <- function(z) {
 }
 
 
-# ---- Figure 1: shock timeline ---------------------------------------------------------
+# ---- Figure B-1: shock timeline ---------------------------------------------------------
 conflict <- readRDS(file.path(derived_dir, "conflict_panels.rds"))
 prices   <- readRDS(file.path(derived_dir, "price_panels.rds"))
 climate  <- readRDS(file.path(derived_dir, "climate_panels.rds"))
@@ -100,10 +100,10 @@ if (!is.null(conflict) && !is.null(prices) && !is.null(climate)) {
         side = 3, outer = TRUE, at = lab_x, adj = c(1, 0.5, 0.5), line = 0.3, cex = 0.62,
         col = ink2)
   dev.off()
-} else message("Figure 1 skipped: exposure panels not found (run steps 03 to 05)")
+} else message("Figure B-1 skipped: exposure panels not found (run steps 03 to 05)")
 
 
-# ---- Figure 2: stunting by zone ------------------------------------------------------
+# ---- Figure 1: stunting by zone ------------------------------------------------------
 bz <- need("03b_stunting_by_zone.csv"); ch <- need("03e_change_by_zone.csv"); nat <- need("03a_change_national.csv")
 nat <- nat[nat$outcome == "stunted", ]
 zones <- unique(bz$zone)
@@ -140,7 +140,7 @@ legend("top", inset = c(0, -0.13), xpd = NA, horiz = TRUE, bty = "n", pch = 21,
 dev.off()
 
 
-# ---- Figure 3: stunting by age ----------------------------------------------------------
+# ---- Figure A-2: stunting by age ----------------------------------------------------------
 ba <- need("03d_stunting_by_age.csv")
 bands <- c("0-5", "6-11", "12-23", "24-35", "36-47", "48-59")
 open_fig("fig3_age.png", 3.4)
@@ -164,7 +164,7 @@ legend("topleft", bty = "n", pch = 21, pt.bg = c(col_a, col_b), col = c(col_a, c
 dev.off()
 
 
-# ---- Figure 4: survey design ---------------------------------------------------------------
+# ---- Figure 2: survey design ---------------------------------------------------------------
 mh  <- need("12_measured_households_check.csv")
 zs3 <- need("10_zone_shares_three_surveys.csv")
 north <- c("North Central", "North East", "North West")
@@ -173,57 +173,66 @@ hh_files <- list("2018 DHS" = list(f = dhs_path("2018", "hr"), z = pr_zone_var[[
                  "2023-24 DHS" = list(f = dhs_path("2024", "hr"), z = pr_zone_var[["2024"]]))
 mis_hr <- list.files(dhs_dir, pattern = "^NGHR[0-9][0-9]FL\\.dta$", recursive = TRUE, ignore.case = TRUE)
 if (length(mis_hr)) hh_files[["2021 MIS"]] <- list(f = file.path(dhs_dir, mis_hr[1]), z = "hv024")
+hr13 <- file.path(dhs_dir, dhs_find("HR", "6"))     # 2013 NDHS, on the same frame as 2018 (optional)
+if (isTRUE(file.exists(hr13))) hh_files[["2013 DHS"]] <- list(f = hr13, z = "hv024")
 hh_north <- sapply(hh_files, function(s) {
   h <- read_dhs(s$f, c("hv005", s$z))
   z <- zone_from(lab_of(h, s$z)); w <- getv(h, "hv005")
   100 * sum(w[z %in% north]) / sum(w[!is.na(z)])
 })
 u5_north <- tapply(zs3$share_pct * (zs3$zone %in% north), zs3$survey, sum)
-surveys <- intersect(c("2018 DHS", "2021 MIS", "2023-24 DHS"), names(u5_north))
+# Household shares start in 2013; the member recode that gives the children's shares starts in 2018
+surveys <- intersect(c("2013 DHS", "2018 DHS", "2021 MIS", "2023-24 DHS"), names(hh_north))
 
 open_fig("fig4_survey_design.png", 3.5)
-layout(matrix(1:3, 1), widths = c(2.44, 1.51, 2.9)); set_cex(); par(oma = c(1.4, 0, 0, 0))
+layout(matrix(1:3, 1), widths = c(2.4, 1.45, 3.1)); set_cex(); par(oma = c(1.4, 0, 0, 0))
 zone_order <- rev(c("North West", "North East", "North Central", "South East", "South South", "South West"))
 for (k in 1:2) {
   rnd <- c("2018", "2023-24")[k]
   s <- mh[mh$round == rnd, ]; s <- s[match(zone_order, s$zone), ]
   par(mar = c(2.2, if (k == 1) 6.6 else 0.8, 2.4, 0.8))
-  plot(NA, xlim = c(0.2, 1.5), ylim = c(0.5, 6.5), axes = FALSE, xlab = "", ylab = "")
-  vgrid(seq(0.4, 1.4, 0.2))
+  plot(NA, xlim = c(0.2, 1.25), ylim = c(0.5, 6.5), axes = FALSE, xlab = "", ylab = "")
+  vgrid(seq(0.3, 1.2, 0.3))
   segments(s$under5_listed_other, 1:6, s$under5_listed_picked, 1:6, col = axis_col, lwd = 2.5)
-  points(s$under5_listed_picked, 1:6, pch = 21, bg = col_a, col = "white", cex = 1.4)
-  points(s$under5_listed_other, 1:6, pch = 21, bg = col_b, col = "white", cex = 1.4)
-  axis(1, at = seq(0.4, 1.4, 0.2), labels = c("0.4", "", "0.8", "", "1.2", ""), col = axis_col)
+  # Rings for the other households, so that both marks show where the two averages coincide
+  points(s$under5_listed_other, 1:6, pch = 21, bg = "white", col = col_b, cex = 1.25, lwd = 1.6)
+  points(s$under5_listed_picked, 1:6, pch = 21, bg = col_a, col = col_a, cex = 1.25)
+  points(s$under5_listed_other, 1:6, pch = 1, col = col_b, cex = 1.25, lwd = 1.6)
+  axis(1, at = seq(0.3, 1.2, 0.3), labels = sprintf("%.1f", seq(0.3, 1.2, 0.3)), col = axis_col, gap.axis = 0)
   if (k == 1) axis(2, at = 1:6, labels = zone_label(zone_order), tick = FALSE, col.axis = ink)
   panel_title(paste0(c("A. ", "")[k], rnd))
-  if (k == 2) legend("topleft", bty = "n", pch = 21, pt.bg = c(col_a, col_b), col = "white",
-                     pt.cex = 1.2, legend = c("Selected for\nmeasurement", "Other"),
+  if (k == 2) legend("topleft", bg = "white", box.col = NA, pch = 21, pt.bg = c(col_a, "white"),
+                     col = c(col_a, col_b), pt.lwd = 1.6, pt.cex = 1.1,
+                     legend = c("Selected for\nmeasurement", "Other"),
                      text.col = ink, cex = 0.72, y.intersp = 1.3)
 }
-mtext("Children under 5 per household", side = 1, outer = TRUE, at = 0.36, line = 0.3, cex = 0.7, col = ink)
+mtext("Children under 5 per household", side = 1, outer = TRUE, at = 0.35, line = 0.3, cex = 0.7, col = ink)
 par(mar = c(2.2, 4, 2.4, 5.2))
 xs <- seq_along(surveys)
 yl <- c(45, 80)
 plot(NA, xlim = c(0.6, length(xs) + 0.4), ylim = yl, axes = FALSE, xlab = "", ylab = "Share in the North (%)")
 hgrid(seq(45, 80, 5))
 if ("2021 MIS" %in% surveys) {
-  abline(v = 1.5, col = ink2, lty = 2, lwd = 0.8)
-  text(1.5, yl[1] + 1, "New sampling\nframe", pos = 4, cex = 0.68, col = ink2, offset = 0.2)
+  v_new <- match("2021 MIS", surveys) - 0.5          # first survey on the new frame
+  abline(v = v_new, col = ink2, lty = 2, lwd = 0.8)
+  text(v_new, yl[1] + 1, "New sampling\nframe", pos = 4, cex = 0.68, col = ink2, offset = 0.2)
 }
 hn <- hh_north[surveys]; un <- u5_north[surveys]
 lines(xs, hn, col = col_a, lwd = 1.8); points(xs, hn, pch = 21, bg = col_a, col = "white", cex = 1.3)
 lines(xs, un, col = col_b, lwd = 1.8); points(xs, un, pch = 21, bg = col_b, col = "white", cex = 1.3)
-text(xs, hn, sprintf("%.1f", hn), pos = 1, cex = 0.7, col = ink)
-text(xs, un, sprintf("%.1f", un), pos = 3, cex = 0.7, col = ink)
+dx <- ifelse(surveys == "2021 MIS", 0.2, 0)          # keeps the 2021 label clear of the line
+text(xs + dx, hn, sprintf("%.1f", hn), pos = 1, cex = 0.7, col = ink)
+text(xs, un, ifelse(is.na(un), "", sprintf("%.1f", un)), pos = 3, cex = 0.7, col = ink)
 mtext(c("Households", "Children\nunder 5"), side = 4, at = c(tail(hn, 1), tail(un, 1)),
       las = 1, line = 0.4, cex = 0.62, col = ink)
-axis(1, at = xs, labels = sub(" ", "\n", surveys), col = axis_col, padj = 0.4, cex.axis = 0.8, mgp = c(2, 0.3, 0))
+axis(1, at = xs, labels = sub(" ", "\n", surveys), col = axis_col, padj = 0.4, gap.axis = 0,
+     cex.axis = if (length(xs) > 3) 0.68 else 0.8, mgp = c(2, 0.3, 0))
 axis(2, at = seq(45, 80, 5), col = axis_col)
 panel_title("B. The North's share")
 dev.off()
 
 
-# ---- Figure 5: Oaxaca-Blinder ---------------------------------------------------------------
+# ---- Figure 4: Oaxaca-Blinder ---------------------------------------------------------------
 ob  <- need("05_oaxaca_main.csv"); obs <- need("06_oaxaca_subgroups.csv")
 m <- ob[ob$analysis == "HAZ, all children", ]
 dom <- m[grepl("^explained: ", m$term), ]; dom$label <- sub("^explained: ", "", dom$term)
@@ -249,7 +258,7 @@ axis(1, at = seq(-0.15, 0.05, 0.05), labels = sprintf("%.2f", seq(-0.15, 0.05, 0
 axis(2, at = yA, labels = A$label, tick = FALSE, col.axis = ink)
 panel_title("A. All children, by domain")
 par(mar = c(3.4, 5.2, 2.4, 1))
-plot(NA, xlim = c(-0.25, 0.17), ylim = c(0.5, length(groups) + 0.5), axes = FALSE,
+plot(NA, xlim = c(-0.25, 0.17), ylim = c(-0.2, length(groups) + 0.5), axes = FALSE,   # room for the legend
      xlab = "Change in mean HAZ (SD)", ylab = "")
 vgrid(seq(-0.2, 0.15, 0.1)); abline(v = 0, col = ink2, lwd = 0.8)
 terms3 <- c("total", "explained", "unexplained"); cols3 <- c(ink, col_a, col_b); off3 <- c(0.22, 0, -0.22)
@@ -264,13 +273,13 @@ for (g in seq_along(groups)) {
 }
 axis(1, at = seq(-0.2, 0.1, 0.1), labels = sprintf("%.1f", seq(-0.2, 0.1, 0.1)), col = axis_col)
 axis(2, at = length(groups):1, labels = glab, tick = FALSE, col.axis = ink)
-legend("topright", bty = "n", pch = pch3, pt.bg = cols3, col = "white", pt.cex = 1.1,
+legend("bottomright", bg = "white", box.col = NA, pch = pch3, pt.bg = cols3, col = "white", pt.cex = 1.1,
        legend = c("Total", "Explained", "Unexplained"), text.col = ink, cex = 0.75)
 panel_title("B. By subgroup")
 dev.off()
 
 
-# ---- Figure 6: shock associations by window ----------------------------------------------
+# ---- Figure 5: shock associations by window ----------------------------------------------
 mods <- need("08_models.csv")
 main <- mods[mods$model == "B. All shocks (HAZ)", ]
 plac <- mods[mods$model == "D. Placebo: before conception (HAZ)" & grepl("_pre$", mods$term), ]

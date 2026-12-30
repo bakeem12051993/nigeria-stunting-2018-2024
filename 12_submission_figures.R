@@ -3,32 +3,32 @@
 #  Copies the figures from steps 10, 11 and 17 to output/submission_figures under
 #  their manuscript numbers, checks that each is at least 600 dpi at 174 mm
 #  wide, and zips them into output/submission_figures.zip.
-#  Also writes output/session_info.txt (R and package versions, for Section 2.9).
+#  Also writes output/session_info.txt (R and package versions).
 #
 #  Manuscript order:
-#    Figure 1  fig1_timeline.png        shock timeline
-#    Figure 2  fig2_zones.png           stunting by zone
-#    Figure 3  fig_map_stunting.png     stunting by state (step 11)
-#    Figure 4  fig3_age.png             stunting by age
-#    Figure 5  fig4_survey_design.png   survey design
-#    Figure 6  fig5_oaxaca.png          Oaxaca-Blinder
-#    Figure 7  fig6_shocks.png          shocks by window
-#    Figure 8  fig8_summary.png         where the rise came from (step 17; added when present)
+#    Figure 1    fig2_zones.png           stunting by zone
+#    Figure 2    fig4_survey_design.png   survey design
+#    Figure 3    fig8_summary.png         where the rise came from (step 17; added when present)
+#    Figure 4    fig5_oaxaca.png          Oaxaca-Blinder
+#    Figure 5    fig6_shocks.png          shocks by window
+#    Figure A-1  fig_map_stunting.png     stunting by state (step 11)
+#    Figure A-2  fig3_age.png             stunting by age
+#    Figure B-1  fig1_timeline.png        shock timeline
 # =============================================================================
 
 source("00_settings.R"); source("00_functions.R")
 fig_dir <- file.path(out_dir, "figures")
 sub_dir <- file.path(out_dir, "submission_figures")
 
-fig_map <- c(fig1_timeline.png      = "Figure1.png",
-             fig2_zones.png         = "Figure2.png",
-             fig_map_stunting.png   = "Figure3.png",
-             fig3_age.png           = "Figure4.png",
-             fig4_survey_design.png = "Figure5.png",
-             fig5_oaxaca.png        = "Figure6.png",
-             fig6_shocks.png        = "Figure7.png")
+fig_map <- c(fig2_zones.png         = "Figure1.png",
+             fig4_survey_design.png = "Figure2.png",
+             fig5_oaxaca.png        = "Figure4.png",
+             fig6_shocks.png        = "Figure5.png",
+             fig_map_stunting.png   = "FigureA-1.png",
+             fig3_age.png           = "FigureA-2.png",
+             fig1_timeline.png      = "FigureB-1.png")
 
-if (file.exists(file.path(fig_dir, "fig8_summary.png"))) fig_map <- c(fig_map, fig8_summary.png = "Figure8.png")
+if (file.exists(file.path(fig_dir, "fig8_summary.png"))) fig_map <- c(fig_map, fig8_summary.png = "Figure3.png")
 
 missing <- names(fig_map)[!file.exists(file.path(fig_dir, names(fig_map)))]
 if (length(missing))

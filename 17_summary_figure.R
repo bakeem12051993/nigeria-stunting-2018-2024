@@ -1,8 +1,8 @@
 # =============================================================================
-#  17_summary_figure.R: Figure 8, where the rise in stunting came from
+#  17_summary_figure.R: summary figure, where the rise in stunting came from
 #  One axis, percentage points of stunting, 95% confidence intervals:
 #    the rise          change in stunting, 2018 to 2023-24 (step 02)
-#    where children    shift-share by zone: composition and within zones (step 02)
+#    where children    Kitagawa by zone: composition and within zones (step 02)
 #    live
 #    survey design     the rise with both rounds on the 2018 household
 #                      distribution across states (step 02)
@@ -13,7 +13,7 @@
 #  Reads output/04_shift_share.csv, 04b_frame_constant.csv,
 #  13c_contribution_bounds.csv and, if present, 15_flood_contribution.csv.
 #  Writes output/figures/fig8_summary.png (600 dpi, 174 mm wide), then reruns
-#  step 12 so that Figure8.png joins the submission figures.
+#  step 12 so that Figure3.png joins the submission figures.
 # =============================================================================
 
 source("00_settings.R"); source("00_functions.R")
@@ -39,7 +39,7 @@ shock <- function(dom) {                     # already in percentage points
 items <- list(
   list(head = "The rise"),
   list(lab = "Change in stunting, 2018 to 2023-24", v = pick(ss, "Stunting, by zone", "total"), grp = "rise"),
-  list(head = "Where children live (shift-share by zone)"),
+  list(head = "Where children live (Kitagawa, by zone)"),
   list(lab = "More children in high-stunting zones", v = pick(ss, "Stunting, by zone", "composition"), grp = "place"),
   list(lab = "Change within zones", v = pick(ss, "Stunting, by zone", "within"), grp = "place"),
   list(head = "Survey design"),
@@ -52,7 +52,7 @@ if (!is.null(fl)) {
   r <- fl[grepl("^Stunting", fl$outcome), ]
   items <- c(items, list(list(lab = "River floods", v = c(estimate = r$contribution, lower = r$lower, upper = r$upper), grp = "shock")))
 }
-items <- c(items, list(list(lab = "Conflict, food inflation and climate together", v = shock("All shocks"), grp = "shock")))
+items <- c(items, list(list(lab = "Conflict, food inflation, and climate together", v = shock("All shocks"), grp = "shock")))
 
 # ---- Style (as in 10_figures.R) ------------------------------------------------------------
 col_a <- "#2a78d6"; col_b <- "#eb6834"; col_c <- "#1baf7a"
@@ -107,7 +107,7 @@ axis(1, at = seq(xl[1], xl[2], if (diff(xl) > 8) 2 else 1), col = axis_col)
 mtext("Percentage points of stunting", side = 1, line = 1.7, cex = 0.68, col = ink)
 dev.off()
 
-cat("Figure 8 values (percentage points):\n")
+cat("Summary figure values (percentage points):\n")
 print(data.frame(row = vapply(items[!is_head], `[[`, "", "lab"), round(vals, 2), row.names = NULL), row.names = FALSE)
 step_done("17 done: output/figures/fig8_summary.png; rerunning step 12")
 source("12_submission_figures.R")

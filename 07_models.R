@@ -11,7 +11,8 @@
 #  of shocks. Standard errors are clustered by DHS cluster.
 #  With a national age pattern instead (round x age), conflict before
 #  conception "predicted" height-for-age (a failed placebo), because growth
-#  falls faster with age in the North, where conflict also rose over time.
+#  falls faster with age in the North, where conflict was concentrated and
+#  changed over time.
 #  That design is kept as a sensitivity analysis (model H).
 #
 #  Models

@@ -23,7 +23,7 @@
 #  first time only, geodata and internet to download the LGA boundaries.
 #  Reads:  the household recode (HR) and GPS (GE) files of each round
 #  Writes: output/19_borno_lga_clusters.csv (clusters by LGA and round;
-#          Table S11 of the manuscript)
+#          Appendix A of the article)
 #          output/19_borno_six_lga_summary.csv
 # =============================================================================
 
